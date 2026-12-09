@@ -388,7 +388,12 @@
         if (mode === 'register' && !r.data.session) { var ce = new Error('CONFIRM'); ce.confirm = true; throw ce; }
         var u = r.data.user || {};
         var meta = u.user_metadata || {};
-        save({ name: meta.name || email.split('@')[0], email: email, role: meta.role || role });
+        var base = { name: meta.name || email.split('@')[0], email: email, role: meta.role || 'customer' };
+        // نجيب الدور والاسم الحقيقيين من جدول profiles
+        return client.from('profiles').select('name,role').eq('id', u.id).maybeSingle().then(function (pr) {
+          if (pr.data) { base.name = pr.data.name || base.name; base.role = pr.data.role || base.role; }
+          save(base);
+        });
       });
     }).then(function () {
       refreshHeader(); form.reset(); dlg.close();
@@ -404,7 +409,13 @@
   getSupabase().then(function (c) {
     if (!c) return;
     return c.auth.getSession().then(function (r) {
-      if (!r.data.session && load()) { clear(); refreshHeader(); }
+      var s = r.data.session;
+      if (!s) { if (load()) { clear(); refreshHeader(); } return; }
+      return c.from('profiles').select('name,role').eq('id', s.user.id).maybeSingle().then(function (pr) {
+        if (!pr.data) return;
+        save({ name: pr.data.name || (s.user.email || '').split('@')[0], email: s.user.email, role: pr.data.role });
+        refreshHeader();
+      });
     });
   }).catch(function () {});
 })();
