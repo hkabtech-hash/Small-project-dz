@@ -34,10 +34,13 @@
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6B5D50" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
         <input type="text" placeholder="ابحث عن حرفة، منتج أو حرفي" aria-label="بحث">
       </label>
-      <label>
+      <div class="loc">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B4492B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
-        <input type="text" value="الجزائر العاصمة" aria-label="الولاية">
-      </label>
+        <input id="city" type="text" value="الجزائر العاصمة" aria-label="الولاية أو البلدية">
+        <button id="gps" type="button" class="gps" aria-label="حدد موقعي تلقائيًا" title="حدد موقعي">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+        </button>
+      </div>
       <button type="submit" class="btn btn-teal">ابحث</button>
     </form>
     <div class="popular">
@@ -179,5 +182,49 @@
   <span>© صنعة</span>
 </footer>
 
+<script>
+(function () {
+  var input = document.getElementById('city');
+  var btn = document.getElementById('gps');
+  if (!input || !btn) return;
+  var defaultText = input.value;
+
+  function detect(silent) {
+    if (!('geolocation' in navigator)) {
+      if (!silent) alert('المتصفح ما يدعمش تحديد الموقع');
+      return;
+    }
+    btn.classList.add('loading');
+    input.value = 'جاري تحديد موقعك...';
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var lat = pos.coords.latitude, lon = pos.coords.longitude;
+      // تحويل الإحداثيات لاسم مدينة (OpenStreetMap Nominatim - مجاني)
+      fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=ar&lat=' + lat + '&lon=' + lon)
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var a = d.address || {};
+          var name = a.city || a.town || a.village || a.county || a.state || '';
+          input.value = name || (lat.toFixed(3) + ', ' + lon.toFixed(3));
+          input.dataset.lat = lat; input.dataset.lon = lon;
+        })
+        .catch(function () { input.value = lat.toFixed(3) + ', ' + lon.toFixed(3); })
+        .finally(function () { btn.classList.remove('loading'); });
+    }, function (err) {
+      input.value = defaultText;
+      btn.classList.remove('loading');
+      if (!silent) alert(err.code === 1 ? 'لازم تسمح بالوصول للموقع من إعدادات المتصفح' : 'ما قدرناش نحددو موقعك');
+    }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+  }
+
+  btn.addEventListener('click', function () { detect(false); });
+
+  // تلقائي: إذا الزائر سمح من قبل، نحدد الموقع مباشرة بلا ما نسأل
+  if (navigator.permissions && navigator.permissions.query) {
+    navigator.permissions.query({ name: 'geolocation' }).then(function (p) {
+      if (p.state === 'granted') detect(true);
+    }).catch(function () {});
+  }
+})();
+</script>
 </body>
 </html>
