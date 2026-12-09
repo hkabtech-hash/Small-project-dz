@@ -106,6 +106,7 @@
   <div class="head">
     <h2>قريب منك</h2>
     <div class="tabs">
+      <button id="addProductBtn" class="btn btn-teal" hidden>+ أضف منتجك</button>
       <button class="btn btn-dark">الكل</button>
       <button class="btn btn-ghost">منتجات</button>
       <button class="btn btn-ghost">حرفيون</button>
@@ -113,7 +114,7 @@
       <button class="btn btn-ghost">ورشات</button>
     </div>
   </div>
-  <div class="grid">
+  <div class="grid" id="productsGrid">
     <article class="product">
       <div class="ph c1">طاجين فخاري</div>
       <div class="info"><small>أتيليه منى · على بعد 1.5 كم</small><h3>طاجين فخاري مزخرف</h3>
@@ -214,6 +215,39 @@
   </form>
 </dialog>
 
+
+<dialog id="prodDlg" class="auth" aria-labelledby="prodTitle">
+  <div class="auth-top">
+    <h2 id="prodTitle">أضف منتجًا جديدًا</h2>
+    <button type="button" id="prodClose" class="auth-x" aria-label="إغلاق">&times;</button>
+  </div>
+  <form id="prodForm" novalidate>
+    <label class="f">اسم المنتج
+      <input name="title" type="text" maxlength="120" placeholder="مثال: طاجين فخاري مزخرف">
+    </label>
+    <label class="f">السعر (دج)
+      <input name="price" type="number" min="0" step="50" inputmode="numeric" placeholder="3500" dir="ltr">
+    </label>
+    <label class="f">الصنف
+      <select name="category">
+        <option>خزف وفخار</option><option>خشب ونجارة</option><option>نسيج وتطريز</option>
+        <option>حلويات وأكل بيتي</option><option>جلد وحدادة</option><option>أخرى</option>
+      </select>
+    </label>
+    <label class="f">المدينة
+      <input name="city" type="text" placeholder="الجزائر العاصمة">
+    </label>
+    <label class="f">وصف قصير (اختياري)
+      <textarea name="description" rows="3" maxlength="1000"></textarea>
+    </label>
+    <label class="f">صورة المنتج (JPG أو PNG أو WebP، حتى 2MB)
+      <input name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+    </label>
+    <p id="prodMsg" class="auth-msg" role="alert"></p>
+    <button type="submit" id="prodSubmit" class="btn btn-primary auth-submit">نشر المنتج</button>
+  </form>
+</dialog>
+
 <script>
 (function () {
   var input = document.getElementById('city');
@@ -281,6 +315,7 @@
   function refreshHeader() {
     var u = load();
     loginBtn.textContent = u ? 'خروج (' + (u.name || u.email) + ')' : 'تسجيل الدخول';
+    window.dispatchEvent(new Event('sanaa-auth'));
   }
 
   function setMode(m, role) {
@@ -327,6 +362,9 @@
     });
   }
 
+  window.sanaaGetSb = getSupabase;
+  window.sanaaUser = load;
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var name = form.name.value.trim(), email = form.email.value.trim(),
@@ -347,6 +385,7 @@
         : client.auth.signInWithPassword({ email: email, password: pass });
       return call.then(function (r) {
         if (r.error) throw r.error;
+        if (mode === 'register' && !r.data.session) { var ce = new Error('CONFIRM'); ce.confirm = true; throw ce; }
         var u = r.data.user || {};
         var meta = u.user_metadata || {};
         save({ name: meta.name || email.split('@')[0], email: email, role: meta.role || role });
@@ -354,12 +393,137 @@
     }).then(function () {
       refreshHeader(); form.reset(); dlg.close();
     }).catch(function (err) {
+      if (err && err.confirm) { msg.textContent = 'تم إنشاء الحساب ✓ افتح بريدك واضغط على رابط التأكيد ثم سجّل الدخول.'; return; }
       msg.textContent = (err && err.message) ? 'ما نجحتش العملية: ' + err.message : 'صرات مشكلة، عاود المحاولة';
     }).finally(function () { submit.disabled = false; });
   });
 
   setMode('login');
   refreshHeader();
+  // نتأكد أن الجلسة المحفوظة ما زالت صالحة
+  getSupabase().then(function (c) {
+    if (!c) return;
+    return c.auth.getSession().then(function (r) {
+      if (!r.data.session && load()) { clear(); refreshHeader(); }
+    });
+  }).catch(function () {});
+})();
+</script>
+<script>
+(function () {
+  var grid = document.getElementById('productsGrid');
+  var addBtn = document.getElementById('addProductBtn');
+  var dlg = document.getElementById('prodDlg');
+  var form = document.getElementById('prodForm');
+  var msg = document.getElementById('prodMsg');
+  var submit = document.getElementById('prodSubmit');
+  var E = form.elements;
+  if (!grid || !window.sanaaGetSb) return;
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' دج'; }
+
+  function card(p) {
+    var a = el('article', 'product');
+    var ph = el('div', 'ph c1');
+    if (p.image_url && p.image_url.indexOf('https://') === 0) {
+      ph.classList.add('has-img');
+      var img = document.createElement('img');
+      img.src = p.image_url; img.alt = p.title; img.loading = 'lazy';
+      ph.appendChild(img);
+    } else { ph.textContent = p.title; }
+    var info = el('div', 'info');
+    var owner = (p.profiles && p.profiles.name) || 'حرفي';
+    info.appendChild(el('small', null, owner + (p.city ? ' · ' + p.city : '')));
+    info.appendChild(el('h3', null, p.title));
+    var row = el('div', 'price-row');
+    row.appendChild(el('span', 'price', fmt(p.price_dzd)));
+    info.appendChild(row);
+    a.appendChild(ph); a.appendChild(info);
+    return a;
+  }
+
+  function loadProducts() {
+    window.sanaaGetSb().then(function (sb) {
+      if (!sb) return;
+      return sb.from('products')
+        .select('id,title,price_dzd,city,image_url,profiles(name)')
+        .order('created_at', { ascending: false }).limit(12)
+        .then(function (r) {
+          if (r.error || !r.data || !r.data.length) return; // نخلي الأمثلة إذا ما فيه منتجات
+          grid.innerHTML = '';
+          r.data.forEach(function (p) { grid.appendChild(card(p)); });
+        });
+    }).catch(function () {});
+  }
+
+  function updateAdd() {
+    var u = window.sanaaUser();
+    addBtn.hidden = !(u && (u.role === 'artisan' || u.role === 'worker'));
+  }
+  window.addEventListener('sanaa-auth', updateAdd);
+  updateAdd();
+
+  addBtn.addEventListener('click', function () {
+    var c = document.getElementById('city');
+    if (c && c.value && c.value.indexOf('جاري') !== 0 && !E.city.value) E.city.value = c.value;
+    msg.textContent = '';
+    dlg.showModal();
+  });
+  document.getElementById('prodClose').addEventListener('click', function () { dlg.close(); });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var title = E.title.value.trim();
+    var price = parseInt(E.price.value, 10);
+    var file = E.photo.files[0];
+    if (title.length < 2) { msg.textContent = 'اكتب اسم المنتج'; return; }
+    if (isNaN(price) || price < 0) { msg.textContent = 'اكتب سعرًا صحيحًا'; return; }
+    if (file) {
+      if (['image/jpeg', 'image/png', 'image/webp'].indexOf(file.type) < 0) { msg.textContent = 'الصورة لازم تكون JPG أو PNG أو WebP'; return; }
+      if (file.size > 2 * 1024 * 1024) { msg.textContent = 'الصورة كبيرة، الحد الأقصى 2MB'; return; }
+    }
+    submit.disabled = true; msg.textContent = '';
+    var sb, uid;
+    window.sanaaGetSb().then(function (c) {
+      sb = c;
+      if (!sb) throw new Error('Supabase غير مفعّل');
+      return sb.auth.getUser();
+    }).then(function (r) {
+      var u = r.data && r.data.user;
+      if (!u) throw new Error('سجّل الدخول أولاً');
+      uid = u.id;
+      if (!file) return null;
+      var ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+      var path = uid + '/' + Date.now() + '.' + ext;
+      return sb.storage.from('product-images').upload(path, file, { contentType: file.type, upsert: false })
+        .then(function (x) {
+          if (x.error) throw x.error;
+          return sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+        });
+    }).then(function (url) {
+      return sb.from('products').insert({
+        title: title,
+        description: E.description.value.trim() || null,
+        price_dzd: price,
+        category: E.category.value,
+        city: E.city.value.trim() || null,
+        image_url: url
+      }).then(function (r) { if (r.error) throw r.error; });
+    }).then(function () {
+      form.reset(); dlg.close(); loadProducts();
+    }).catch(function (err) {
+      msg.textContent = 'ما نجحتش العملية: ' + ((err && err.message) || err);
+    }).finally(function () { submit.disabled = false; });
+  });
+
+  loadProducts();
 })();
 </script>
 </body>

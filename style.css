@@ -130,3 +130,9 @@ footer nav a{color:var(--muted)}
 .auth-msg{min-height:20px;font-size:14px;font-weight:700;color:#A12D1B}
 .auth-submit{min-height:50px;font-size:16px}
 .auth-submit:disabled{opacity:.6;cursor:wait}
+
+.product .ph.has-img{padding:0}
+.f textarea{padding:12px 14px;border:1.5px solid #D9C9B2;border-radius:14px;font-family:inherit;font-size:16px;resize:vertical;background:#fff;color:var(--ink)}
+.f textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.f input[type=file]{padding:10px 14px;min-height:48px}
+.auth{max-height:calc(100vh - 32px);overflow:auto}
