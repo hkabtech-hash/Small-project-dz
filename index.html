@@ -6,7 +6,7 @@
 <title>صنعة — سوق الحرفيين والعمال</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 
@@ -185,7 +185,7 @@
 <footer>
   <a class="logo" href="#" style="font-size:20px"><span style="width:36px;height:36px;font-size:20px;border-radius:12px">ص</span>صنعة</a>
   <nav><a href="#">من نحن</a><a href="#">الشروط والخصوصية</a><a href="#">تواصل معنا</a></nav>
-  <span>© صنعة · v6</span>
+  <span>© صنعة · v7</span>
 </footer>
 
 
@@ -515,6 +515,7 @@
   function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' دج'; }
 
   var PHONE_RE = /^0[5-7][0-9]{8}$/;
+  var editingId = null, editingImg = null, myId = null;
   function card(p) {
     var a = el('article', 'product');
     var ph = el('div', 'ph c1');
@@ -530,6 +531,7 @@
     info.appendChild(el('small', null, owner + (p.city ? ' · ' + p.city : '')));
     info.appendChild(el('h3', null, p.title));
     var item = { id: p.id, title: p.title, price: p.price_dzd, image: p.image_url };
+    var mine = !!myId && p.owner_id === myId;
     var row = el('div', 'price-row');
     row.appendChild(el('span', 'price', fmt(p.price_dzd)));
     var addb = el('button', 'add', '+');
@@ -539,8 +541,21 @@
       addb.textContent = '✓';
       setTimeout(function () { addb.textContent = '+'; }, 1000);
     });
-    row.appendChild(addb);
+    if (!mine) row.appendChild(addb);
     info.appendChild(row);
+    if (mine) {
+      a.classList.add('mine');
+      info.appendChild(el('span', 'mine-tag', 'منتجك'));
+      var own = el('div', 'actions-row');
+      var ed = el('button', 'mini', 'تعديل'); ed.type = 'button';
+      ed.addEventListener('click', function () { startEdit(p); });
+      var dl = el('button', 'mini danger', 'حذف'); dl.type = 'button';
+      dl.addEventListener('click', function () { removeProduct(p, a); });
+      own.appendChild(ed); own.appendChild(dl);
+      info.appendChild(own);
+      a.appendChild(ph); a.appendChild(info);
+      return a;
+    }
     var acts = el('div', 'actions-row');
     var buy = el('button', 'mini primary', 'اطلب الآن');
     buy.type = 'button';
@@ -562,18 +577,65 @@
   function loadProducts() {
     window.sanaaGetSb().then(function (sb) {
       if (!sb) return;
-      return sb.from('products')
-        .select('id,title,price_dzd,city,image_url,owner_id,profiles(name,phone)')
-        .order('created_at', { ascending: false }).limit(12)
-        .then(function (r) {
-          if (r.error || !r.data || !r.data.length) return; // نخلي الأمثلة إذا ما فيه منتجات
-          grid.innerHTML = '';
-          r.data.forEach(function (p) { grid.appendChild(card(p)); });
-        });
+      return sb.auth.getSession().then(function (s) {
+        myId = (s.data && s.data.session && s.data.session.user && s.data.session.user.id) || null;
+        return sb.from('products')
+          .select('id,title,description,category,price_dzd,city,image_url,owner_id,profiles(name,phone)')
+          .order('created_at', { ascending: false }).limit(12);
+      }).then(function (r) {
+        if (r.error) return;
+        if (!r.data || !r.data.length) {
+          if (grid.dataset.live === '1') { grid.innerHTML = ''; grid.appendChild(el('p', 'cart-empty', 'ما فيه منتجات بعد')); }
+          return; // نخلي الأمثلة إذا ما كانش حتى منتج حقيقي
+        }
+        grid.dataset.live = '1';
+        grid.innerHTML = '';
+        r.data.forEach(function (p) { grid.appendChild(card(p)); });
+      });
     }).catch(function () {});
+  }
+  window.addEventListener('sanaa-auth', loadProducts);
+
+  // ===== تعديل وحذف =====
+  function setProdMode(edit) {
+    document.getElementById('prodTitle').textContent = edit ? 'تعديل المنتج' : 'أضف منتجًا جديدًا';
+    submit.textContent = edit ? 'حفظ التعديلات' : 'نشر المنتج';
+  }
+  function startEdit(p) {
+    editingId = p.id; editingImg = p.image_url || null;
+    form.reset();
+    E.title.value = p.title || '';
+    E.price.value = p.price_dzd;
+    E.category.value = p.category || 'أخرى';
+    E.city.value = p.city || '';
+    E.description.value = p.description || '';
+    E.phone.value = (p.profiles && p.profiles.phone) || '';
+    setProdMode(true);
+    msg.textContent = editingImg ? 'اترك خانة الصورة فارغة إذا ما تبغاش تبدل الصورة' : '';
+    dlg.showModal();
+  }
+  function storagePath(url) {
+    var m = typeof url === 'string' ? url.split('/product-images/')[1] : null;
+    return m ? decodeURIComponent(m.split('?')[0]) : null;
+  }
+  function removeProduct(p, node) {
+    if (!confirm('تحب تحذف "' + p.title + '" نهائيًا؟')) return;
+    var sb;
+    window.sanaaGetSb().then(function (c) {
+      sb = c; if (!sb) throw new Error('Supabase غير مفعّل');
+      return sb.from('products').delete().eq('id', p.id).select('id');
+    }).then(function (r) {
+      if (r.error) throw r.error;
+      if (!r.data || !r.data.length) throw new Error('ما تقدرش تحذف هذا المنتج');
+      var path = storagePath(p.image_url);
+      if (path) sb.storage.from('product-images').remove([path]).then(function () {}, function () {});
+      node.remove();
+      if (!grid.children.length) loadProducts();
+    }).catch(function (err) { alert('ما نجحتش العملية: ' + ((err && err.message) || err)); });
   }
 
   function openProd() {
+    editingId = null; editingImg = null; form.reset(); setProdMode(false);
     var c = document.getElementById('city');
     if (c && c.value && c.value.indexOf('جاري') !== 0 && !E.city.value) E.city.value = c.value;
     msg.textContent = '';
@@ -661,16 +723,23 @@
           return sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;
         });
     }).then(function (url) {
-      return sb.from('products').insert({
+      var row = {
         title: title,
         description: E.description.value.trim() || null,
         price_dzd: price,
         category: E.category.value,
-        city: E.city.value.trim() || null,
-        image_url: url
-      }).then(function (r) { if (r.error) throw r.error; });
+        city: E.city.value.trim() || null
+      };
+      if (!editingId) { row.image_url = url; return sb.from('products').insert(row).then(function (r) { if (r.error) throw r.error; }); }
+      if (url) row.image_url = url;   // صورة جديدة فقط
+      return sb.from('products').update(row).eq('id', editingId).select('id').then(function (r) {
+        if (r.error) throw r.error;
+        if (!r.data || !r.data.length) throw new Error('ما تقدرش تعدّل هذا المنتج');
+        var oldPath = url ? storagePath(editingImg) : null;
+        if (oldPath) sb.storage.from('product-images').remove([oldPath]).then(function () {}, function () {});
+      });
     }).then(function () {
-      form.reset(); dlg.close(); loadProducts();
+      form.reset(); editingId = null; editingImg = null; dlg.close(); loadProducts();
     }).catch(function (err) {
       msg.textContent = 'ما نجحتش العملية: ' + ((err && err.message) || err);
     }).finally(function () { submit.disabled = false; });

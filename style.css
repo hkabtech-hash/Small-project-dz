@@ -167,3 +167,7 @@ a.mini.primary:hover,a.mini.wa:hover,.mini.primary:hover{color:#fff}
 .status-sel{min-height:44px;border:1.5px solid #D9C9B2;border-radius:12px;padding:0 10px;font-family:inherit;font-size:15px;background:#fff;color:var(--ink);margin-top:6px}
 
 #cartView .auth-submit{width:100%}
+
+.product.mine{border-color:var(--accent)}
+.mine-tag{align-self:flex-start;background:var(--sand);color:#7A3A22;font-size:13px;font-weight:700;padding:4px 12px;border-radius:999px}
+.mini.danger{color:#A12D1B;border-color:#E3B8AE}
