@@ -6,7 +6,7 @@
 <title>صنعة — سوق الحرفيين والعمال</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 
@@ -186,7 +186,7 @@
 <footer>
   <a class="logo" href="#" style="font-size:20px"><span style="width:36px;height:36px;font-size:20px;border-radius:12px">ص</span>صنعة</a>
   <nav><a href="#">من نحن</a><a href="#">الشروط والخصوصية</a><a href="#">تواصل معنا</a></nav>
-  <span>© صنعة · v8</span>
+  <span>© صنعة · v9</span>
 </footer>
 
 
@@ -304,6 +304,12 @@
     <button type="button" role="tab" data-mytab="orders">طلباتي الواردة</button>
   </div>
   <form id="profForm" novalidate>
+    <div class="avatar-edit">
+      <div id="avPrev" class="av-prev" aria-hidden="true">؟</div>
+      <label class="f" style="flex:1;min-width:0">صورة البروفايل
+        <input name="pphoto" type="file" accept="image/jpeg,image/png,image/webp">
+      </label>
+    </div>
     <label class="f">الاسم
       <input name="pname" type="text" maxlength="80" autocomplete="name">
     </label>
@@ -316,12 +322,33 @@
     <label class="f">رقم الهاتف (يظهر للزبائن للاتصال بك)
       <input name="pphone" type="tel" inputmode="tel" placeholder="0550123456" dir="ltr" maxlength="10">
     </label>
+    <label class="f">نبذة عنك (حتى 300 حرف)
+      <textarea name="pbio" rows="3" maxlength="300" placeholder="شكون أنت؟ وش تصنع؟ من وين بديت؟"></textarea>
+    </label>
+    <button type="button" id="viewMine" class="btn btn-ghost auth-submit" style="width:100%">شوف صفحتي كيما يشوفها الزبائن</button>
     <p id="profMsg" class="auth-msg" role="alert"></p>
     <button type="submit" id="profSubmit" class="btn btn-primary auth-submit">حفظ</button>
   </form>
   <div id="ordersBox" hidden>
     <div id="ordersList"></div>
   </div>
+</dialog>
+
+
+<dialog id="artDlg" class="auth art" aria-labelledby="artName">
+  <div class="auth-top">
+    <span></span>
+    <button type="button" id="artClose" class="auth-x" aria-label="إغلاق">&times;</button>
+  </div>
+  <div id="artHead" class="art-head">
+    <div id="artAv" class="art-av" aria-hidden="true"></div>
+    <h2 id="artName"></h2>
+    <p id="artSub" class="art-sub"></p>
+    <p id="artBio" class="art-bio"></p>
+    <div id="artActs" class="actions-row"></div>
+  </div>
+  <h3 class="art-h">منتجاته</h3>
+  <div id="artGrid" class="art-grid"></div>
 </dialog>
 
 <script>
@@ -592,10 +619,11 @@
         grid.dataset.live = '1';
         grid.innerHTML = '';
         r.data.forEach(function (p) { grid.appendChild(card(p)); });
-      });
+      }).then(function () { window.dispatchEvent(new Event('sanaa-products')); });
     }).catch(function () {});
   }
   window.addEventListener('sanaa-auth', loadProducts);
+  window.sanaaCard = card;
 
   // ===== تعديل وحذف =====
   function setProdMode(edit) {
@@ -631,7 +659,7 @@
       var path = storagePath(p.image_url);
       if (path) sb.storage.from('product-images').remove([path]).then(function () {}, function () {});
       node.remove();
-      if (!grid.children.length) loadProducts();
+      loadProducts();
     }).catch(function (err) { alert('ما نجحتش العملية: ' + ((err && err.message) || err)); });
   }
 
@@ -911,6 +939,39 @@
   });
 
   var pf = $('profForm').elements;
+  var myUid = null, myAvatar = null;
+  function showPrev(url, name) {
+    var box = $('avPrev'); box.innerHTML = '';
+    if (url && url.indexOf('https://') === 0) {
+      var im = document.createElement('img'); im.src = url; im.alt = ''; box.appendChild(im);
+    } else { box.textContent = (name || '؟').trim().charAt(0) || '؟'; }
+  }
+  // تصغير الصورة قبل الرفع: مربّعة 320px (ما تتعداش 1MB)
+  function shrink(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var S = 320, side = Math.min(img.width, img.height);
+        var cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+        cv.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, S, S);
+        URL.revokeObjectURL(url);
+        cv.toBlob(function (b) { b ? res(b) : rej(new Error('فشل تجهيز الصورة')); }, 'image/jpeg', 0.85);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('ما قدرناش نقراو الصورة')); };
+      img.src = url;
+    });
+  }
+  pf.pphoto.addEventListener('change', function () {
+    var f = pf.pphoto.files[0];
+    if (!f) { showPrev(myAvatar, pf.pname.value); return; }
+    var box = $('avPrev'); box.innerHTML = '';
+    var im = document.createElement('img'); im.alt = ''; im.src = URL.createObjectURL(f); box.appendChild(im);
+  });
+  $('viewMine').addEventListener('click', function () {
+    if (!myUid) return;
+    my.close();
+    window.sanaaOpenArtisan(myUid);
+  });
   function loadProfile() {
     $('profMsg').textContent = '';
     window.sanaaGetSb().then(function (sb) {
@@ -918,10 +979,14 @@
       return sb.auth.getUser().then(function (r) {
         var u = r.data && r.data.user;
         if (!u) return;
-        return sb.from('profiles').select('name,craft,city,phone').eq('id', u.id).maybeSingle().then(function (p) {
+        myUid = u.id;
+        return sb.from('profiles').select('name,craft,city,phone,bio,avatar_url').eq('id', u.id).maybeSingle().then(function (p) {
           if (!p.data) return;
           pf.pname.value = p.data.name || ''; pf.pcraft.value = p.data.craft || '';
           pf.pcity.value = p.data.city || ''; pf.pphone.value = p.data.phone || '';
+          pf.pbio.value = p.data.bio || '';
+          myAvatar = p.data.avatar_url || null;
+          showPrev(myAvatar, p.data.name);
         });
       });
     }).catch(function () {});
@@ -931,26 +996,48 @@
     e.preventDefault();
     var msg = $('profMsg'), btn = $('profSubmit');
     var phone = pf.pphone.value.replace(/\s+/g, '');
-    if (pf.pname.value.trim().length < 2) { msg.className = 'auth-msg'; msg.textContent = 'اكتب اسمك'; return; }
-    if (phone && !PHONE_RE.test(phone)) { msg.className = 'auth-msg'; msg.textContent = 'رقم الهاتف لازم يبدأ بـ 05 أو 06 أو 07 (10 أرقام)'; return; }
-    btn.disabled = true; msg.className = 'auth-msg'; msg.textContent = '';
-    var sb;
+    var photo = pf.pphoto.files[0];
+    msg.className = 'auth-msg';
+    if (pf.pname.value.trim().length < 2) { msg.textContent = 'اكتب اسمك'; return; }
+    if (phone && !PHONE_RE.test(phone)) { msg.textContent = 'رقم الهاتف لازم يبدأ بـ 05 أو 06 أو 07 (10 أرقام)'; return; }
+    if (photo && ['image/jpeg', 'image/png', 'image/webp'].indexOf(photo.type) < 0) { msg.textContent = 'الصورة لازم تكون JPG أو PNG أو WebP'; return; }
+    btn.disabled = true; msg.textContent = '';
+    var sb, uid, newUrl = null, oldPath = null;
     window.sanaaGetSb().then(function (c) {
       sb = c; if (!sb) throw new Error('Supabase غير مفعّل');
       return sb.auth.getUser();
     }).then(function (r) {
       var u = r.data && r.data.user;
       if (!u) throw new Error('سجّل الدخول من جديد');
-      return sb.from('profiles').update({
+      uid = u.id;
+      if (!photo) return null;
+      return shrink(photo).then(function (blob) {
+        var path = uid + '/avatar-' + Date.now() + '.jpg';
+        return sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: false }).then(function (x) {
+          if (x.error) throw x.error;
+          return sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+        });
+      });
+    }).then(function (url) {
+      var row = {
         name: pf.pname.value.trim(), craft: pf.pcraft.value.trim() || null,
-        city: pf.pcity.value.trim() || null, phone: phone || null
-      }).eq('id', u.id).select('id').maybeSingle();
+        city: pf.pcity.value.trim() || null, phone: phone || null,
+        bio: pf.pbio.value.trim() || null
+      };
+      if (url) { row.avatar_url = url; newUrl = url; }
+      return sb.from('profiles').update(row).eq('id', uid).select('id').maybeSingle();
     }).then(function (r) {
       if (r.error) throw r.error;
       if (!r.data) throw new Error('ما لقيناش ملفك في جدول profiles (شغّل ملف الـSQL)');
+      if (newUrl) {
+        var m = typeof myAvatar === 'string' ? myAvatar.split('/avatars/')[1] : null;
+        if (m) sb.storage.from('avatars').remove([decodeURIComponent(m.split('?')[0])]).then(function () {}, function () {});
+        myAvatar = newUrl; pf.pphoto.value = '';
+      }
       var u = window.sanaaUser();
       if (u) { u.name = pf.pname.value.trim(); try { localStorage.setItem('sanaa_user', JSON.stringify(u)); } catch (e) {} }
       window.dispatchEvent(new Event('sanaa-auth'));
+      window.dispatchEvent(new Event('sanaa-profile'));
       msg.className = 'auth-msg ok'; msg.textContent = 'تم الحفظ ✓';
     }).catch(function (err) {
       msg.textContent = 'ما نجحتش العملية: ' + ((err && err.message) || err);
@@ -1056,23 +1143,120 @@
   var row = document.getElementById('artisansRow');
   if (!row || !window.sanaaGetSb) return;
   var COLORS = ['c1', 'c5', 'c3', 'c4', 'c2', 'c6'];
-  window.sanaaGetSb().then(function (sb) {
-    if (!sb) return;
-    return sb.from('profiles').select('id,name,craft').eq('role', 'artisan').limit(20).then(function (r) {
-      if (r.error || !r.data) return;
-      var list = r.data.filter(function (p) { return p.name && p.name.trim().length > 1; });
-      if (!list.length) return;
-      row.innerHTML = '';
-      list.forEach(function (p, i) {
-        var a = document.createElement('a'); a.className = 'artisan'; a.href = '#products';
-        var ph = document.createElement('div'); ph.className = 'ph ' + COLORS[i % COLORS.length]; ph.textContent = p.name.trim().charAt(0);
-        var b = document.createElement('b'); b.textContent = p.name;
-        var s = document.createElement('small'); s.textContent = p.craft || 'حرفي';
-        a.appendChild(ph); a.appendChild(b); a.appendChild(s);
-        row.appendChild(a);
-      });
+  function build(list) {
+    row.innerHTML = '';
+    list.forEach(function (p, i) {
+      var a = document.createElement('a'); a.className = 'artisan'; a.href = '#artisan=' + p.id;
+      var ph = document.createElement('div'); ph.className = 'ph ' + COLORS[i % COLORS.length];
+      if (p.avatar_url && p.avatar_url.indexOf('https://') === 0) {
+        var im = document.createElement('img'); im.src = p.avatar_url; im.alt = ''; im.loading = 'lazy'; ph.appendChild(im);
+      } else { ph.textContent = p.name.trim().charAt(0); }
+      var b = document.createElement('b'); b.textContent = p.name;
+      var s = document.createElement('small'); s.textContent = p.craft || 'حرفي';
+      a.appendChild(ph); a.appendChild(b); a.appendChild(s);
+      a.addEventListener('click', function (e) { e.preventDefault(); window.sanaaOpenArtisan(p.id); });
+      row.appendChild(a);
     });
-  }).catch(function () {});
+  }
+  function load() {
+    window.sanaaGetSb().then(function (sb) {
+      if (!sb) return;
+      return sb.from('profiles').select('id,name,craft,avatar_url').eq('role', 'artisan').limit(20).then(function (r) {
+        if (r.error || !r.data) return;
+        var list = r.data.filter(function (p) { return p.name && p.name.trim().length > 1; });
+        if (list.length) build(list);
+      });
+    }).catch(function () {});
+  }
+  window.addEventListener('sanaa-profile', load);
+  load();
+})();
+</script>
+<script>
+(function () {
+  var dlg = document.getElementById('artDlg');
+  if (!dlg || !window.sanaaGetSb) return;
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var PHONE_RE = /^0[5-7][0-9]{8}$/, UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  var current = null;
+
+  function setHash(v) {
+    try { history.replaceState(null, '', v ? '#artisan=' + v : location.pathname + location.search); } catch (e) {}
+  }
+
+  function renderProducts(sb, id) {
+    var g = $('artGrid');
+    return sb.auth.getSession().then(function (s) {
+      return sb.from('products')
+        .select('id,title,description,category,price_dzd,city,image_url,owner_id,profiles(name,phone)')
+        .eq('owner_id', id).order('created_at', { ascending: false }).limit(30);
+    }).then(function (r) {
+      if (current !== id) return;
+      g.innerHTML = '';
+      if (r.error) { g.appendChild(el('p', 'auth-msg', 'ما قدرناش نجيبو المنتجات')); return; }
+      if (!r.data.length) { g.appendChild(el('p', 'cart-empty', 'ما نشرش منتجات بعد')); return; }
+      r.data.forEach(function (p) { g.appendChild(window.sanaaCard(p)); });
+    });
+  }
+
+  function open(id) {
+    if (!UUID_RE.test(id || '')) return;
+    current = id;
+    $('artName').textContent = '...'; $('artSub').textContent = ''; $('artBio').textContent = '';
+    $('artAv').innerHTML = ''; $('artActs').innerHTML = ''; $('artGrid').innerHTML = '';
+    if (!dlg.open) dlg.showModal();
+    setHash(id);
+    var sb;
+    window.sanaaGetSb().then(function (c) {
+      sb = c; if (!sb) throw new Error('Supabase غير مفعّل');
+      return sb.from('profiles').select('id,name,craft,city,bio,phone,avatar_url').eq('id', id).maybeSingle();
+    }).then(function (r) {
+      if (current !== id) return;
+      if (r.error || !r.data) { $('artName').textContent = 'ما لقيناش هذا الحرفي'; return; }
+      var p = r.data;
+      $('artName').textContent = p.name || 'حرفي';
+      $('artSub').textContent = [p.craft, p.city].filter(Boolean).join(' · ');
+      $('artBio').textContent = p.bio || '';
+      var av = $('artAv');
+      if (p.avatar_url && p.avatar_url.indexOf('https://') === 0) {
+        var im = document.createElement('img'); im.src = p.avatar_url; im.alt = ''; av.appendChild(im);
+      } else { av.textContent = (p.name || 'ح').trim().charAt(0); }
+      var acts = $('artActs');
+      if (p.phone && PHONE_RE.test(p.phone)) {
+        var call = el('a', 'mini primary', 'اتصل'); call.href = 'tel:' + p.phone;
+        var wa = el('a', 'mini wa', 'واتساب');
+        wa.href = 'https://wa.me/213' + p.phone.slice(1) + '?text=' + encodeURIComponent('سلام، شفت صفحتك في صنعة');
+        wa.target = '_blank'; wa.rel = 'noopener';
+        acts.appendChild(call); acts.appendChild(wa);
+      }
+      var share = el('button', 'mini', 'انسخ الرابط'); share.type = 'button';
+      share.addEventListener('click', function () {
+        var link = location.origin + location.pathname + '#artisan=' + id;
+        (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function () {
+          share.textContent = 'تم النسخ ✓'; setTimeout(function () { share.textContent = 'انسخ الرابط'; }, 1500);
+        }, function () { prompt('انسخ الرابط:', link); });
+      });
+      acts.appendChild(share);
+      return renderProducts(sb, id);
+    }).catch(function (err) { $('artName').textContent = 'صرات مشكلة'; $('artBio').textContent = (err && err.message) || ''; });
+  }
+  window.sanaaOpenArtisan = open;
+
+  $('artClose').addEventListener('click', function () { dlg.close(); });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener('close', function () { current = null; setHash(null); });
+  // لما تتبدل المنتجات (تعديل/حذف) نحدّث القائمة
+  window.addEventListener('sanaa-products', function () {
+    if (dlg.open && current) window.sanaaGetSb().then(function (sb) { if (sb) return renderProducts(sb, current); }).catch(function () {});
+  });
+  // رابط مباشر: #artisan=<id>
+  function fromHash() {
+    var m = /^#artisan=([0-9a-f-]{36})$/i.exec(location.hash);
+    if (m) open(m[1]);
+  }
+  fromHash();
+  window.addEventListener('hashchange', fromHash);
 })();
 </script>
 </body>
