@@ -6,7 +6,7 @@
 <title>صنعة — سوق الحرفيين والعمال</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
@@ -185,7 +185,7 @@
 <footer>
   <a class="logo" href="#" style="font-size:20px"><span style="width:36px;height:36px;font-size:20px;border-radius:12px">ص</span>صنعة</a>
   <nav><a href="#">من نحن</a><a href="#">الشروط والخصوصية</a><a href="#">تواصل معنا</a></nav>
-  <span>© صنعة · v5</span>
+  <span>© صنعة · v6</span>
 </footer>
 
 
@@ -241,6 +241,9 @@
     </label>
     <label class="f">المدينة
       <input name="city" type="text" placeholder="الجزائر العاصمة">
+    </label>
+    <label class="f">رقم الهاتف (يتصل بك الزبائن عليه)
+      <input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0550123456" dir="ltr" maxlength="10">
     </label>
     <label class="f">وصف قصير (اختياري)
       <textarea name="description" rows="3" maxlength="1000"></textarea>
@@ -575,6 +578,19 @@
     if (c && c.value && c.value.indexOf('جاري') !== 0 && !E.city.value) E.city.value = c.value;
     msg.textContent = '';
     dlg.showModal();
+    // رقم الهاتف المحفوظ في الملف الشخصي (إن وجد)
+    if (!E.phone.value) {
+      window.sanaaGetSb().then(function (sb) {
+        if (!sb) return;
+        return sb.auth.getUser().then(function (r) {
+          var u = r.data && r.data.user;
+          if (!u) return;
+          return sb.from('profiles').select('phone').eq('id', u.id).maybeSingle().then(function (p) {
+            if (p.data && p.data.phone && !E.phone.value) E.phone.value = p.data.phone;
+          });
+        });
+      }).catch(function () {});
+    }
   }
 
   addBtn.addEventListener('click', function () {
@@ -613,6 +629,8 @@
     var file = E.photo.files[0];
     if (title.length < 2) { msg.textContent = 'اكتب اسم المنتج'; return; }
     if (isNaN(price) || price < 0) { msg.textContent = 'اكتب سعرًا صحيحًا'; return; }
+    var phone = E.phone.value.replace(/\s+/g, '');
+    if (!PHONE_RE.test(phone)) { msg.textContent = 'اكتب رقم هاتف صحيح: 10 أرقام يبدأ بـ 05 أو 06 أو 07'; return; }
     if (file) {
       if (['image/jpeg', 'image/png', 'image/webp'].indexOf(file.type) < 0) { msg.textContent = 'الصورة لازم تكون JPG أو PNG أو WebP'; return; }
       if (file.size > 2 * 1024 * 1024) { msg.textContent = 'الصورة كبيرة، الحد الأقصى 2MB'; return; }
@@ -625,8 +643,9 @@
       return sb.auth.getUser().then(function (r) {
         var u = r.data && r.data.user;
         if (!u) throw new Error('سجّل الدخول أولاً');
-        return sb.from('profiles').select('phone').eq('id', u.id).maybeSingle().then(function (pr) {
-          if (!pr.data || !pr.data.phone) throw new Error('أضف رقم هاتفك أولاً من زر "لوحتي" باش يقدر الزبائن يتصلوا بك');
+        return sb.from('profiles').update({ phone: phone }).eq('id', u.id).select('id').maybeSingle().then(function (pr) {
+          if (pr.error) throw pr.error;
+          if (!pr.data) throw new Error('ما لقيناش ملفك في جدول profiles (شغّل ملف الـSQL)');
           return r;
         });
       });
