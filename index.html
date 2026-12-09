@@ -6,7 +6,7 @@
 <title>صنعة — سوق الحرفيين والعمال</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -19,6 +19,10 @@
     <a href="#join">كيف تنضم</a>
   </nav>
   <div class="row actions">
+    <button id="cartBtn" class="btn btn-ghost cart-btn" aria-label="سلة المشتريات">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>
+      <span id="cartCount">0</span>
+    </button>
     <button id="loginBtn" class="btn btn-ghost" data-auth="login">تسجيل الدخول</button>
     <button class="btn btn-primary" data-auth="register" data-role="artisan">افتح متجرك</button>
   </div>
@@ -107,6 +111,7 @@
     <h2>قريب منك</h2>
     <div class="tabs">
       <button id="addProductBtn" class="btn btn-teal">+ أضف منتجك</button>
+      <button id="myBtn" class="btn btn-ghost" hidden>لوحتي</button>
       <button class="btn btn-dark">الكل</button>
       <button class="btn btn-ghost">منتجات</button>
       <button class="btn btn-ghost">حرفيون</button>
@@ -140,7 +145,7 @@
 
 <section id="workers">
   <div class="head"><h2>عمال وخدمات متاحة قريبًا</h2><a href="#">كل العمال</a></div>
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
+  <div class="grid" id="workersGrid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
     <article class="worker">
       <div class="who"><span class="avatar c1">ك</span><div><h3>كريم</h3><span>سبّاك · حيدرة</span></div></div>
       <div class="foot"><span class="status">متاح اليوم</span><button class="btn btn-dark">تواصل</button></div>
@@ -180,7 +185,7 @@
 <footer>
   <a class="logo" href="#" style="font-size:20px"><span style="width:36px;height:36px;font-size:20px;border-radius:12px">ص</span>صنعة</a>
   <nav><a href="#">من نحن</a><a href="#">الشروط والخصوصية</a><a href="#">تواصل معنا</a></nav>
-  <span>© صنعة · v4</span>
+  <span>© صنعة · v5</span>
 </footer>
 
 
@@ -246,6 +251,73 @@
     <p id="prodMsg" class="auth-msg" role="alert"></p>
     <button type="submit" id="prodSubmit" class="btn btn-primary auth-submit">نشر المنتج</button>
   </form>
+</dialog>
+
+<dialog id="cartDlg" class="auth" aria-labelledby="cartTitle">
+  <div class="auth-top">
+    <h2 id="cartTitle">سلة المشتريات</h2>
+    <button type="button" id="cartClose" class="auth-x" aria-label="إغلاق">&times;</button>
+  </div>
+  <div id="cartView">
+    <div id="cartList"></div>
+    <div class="cart-total"><span>المجموع</span><b id="cartTotal">0 دج</b></div>
+    <p class="auth-note">هذا سعر المنتجات فقط. التوصيل والدفع تتفق عليهم مع الحرفي عند تأكيد الطلب.</p>
+    <button type="button" id="toCheckout" class="btn btn-primary auth-submit">إتمام الطلب</button>
+  </div>
+  <form id="orderForm" novalidate hidden>
+    <label class="f">الاسم الكامل
+      <input name="cname" type="text" autocomplete="name" maxlength="80">
+    </label>
+    <label class="f">رقم الهاتف
+      <input name="cphone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0550123456" dir="ltr" maxlength="10">
+    </label>
+    <label class="f">الولاية
+      <input name="wilaya" type="text" maxlength="40" placeholder="مثال: الجزائر">
+    </label>
+    <label class="f">العنوان
+      <input name="address" type="text" maxlength="200" placeholder="البلدية، الحي، رقم الدار">
+    </label>
+    <label class="f">ملاحظة (اختياري)
+      <textarea name="note" rows="2" maxlength="500"></textarea>
+    </label>
+    <p id="orderMsg" class="auth-msg" role="alert"></p>
+    <button type="submit" id="orderSubmit" class="btn btn-primary auth-submit">أرسل الطلب</button>
+    <button type="button" id="backToCart" class="btn btn-ghost auth-submit">رجوع للسلة</button>
+  </form>
+  <div id="orderDone" hidden>
+    <p class="auth-note" style="font-size:17px;color:var(--ink)">تم إرسال <b id="doneN">0</b> طلب ✓ الحرفي يتصل بك قريبًا لتأكيد الطلب والتوصيل.</p>
+    <button type="button" id="doneClose" class="btn btn-primary auth-submit" style="width:100%">تمام</button>
+  </div>
+</dialog>
+
+<dialog id="myDlg" class="auth" aria-labelledby="myTitle">
+  <div class="auth-top">
+    <h2 id="myTitle">لوحتي</h2>
+    <button type="button" id="myClose" class="auth-x" aria-label="إغلاق">&times;</button>
+  </div>
+  <div class="auth-tabs" role="tablist">
+    <button type="button" role="tab" data-mytab="profile" class="on">ملفي</button>
+    <button type="button" role="tab" data-mytab="orders">طلباتي الواردة</button>
+  </div>
+  <form id="profForm" novalidate>
+    <label class="f">الاسم
+      <input name="pname" type="text" maxlength="80" autocomplete="name">
+    </label>
+    <label class="f">الحرفة أو المهنة
+      <input name="pcraft" type="text" maxlength="60" placeholder="مثال: خزف، سباكة، حلويات">
+    </label>
+    <label class="f">المدينة
+      <input name="pcity" type="text" maxlength="60" placeholder="الجزائر العاصمة">
+    </label>
+    <label class="f">رقم الهاتف (يظهر للزبائن للاتصال بك)
+      <input name="pphone" type="tel" inputmode="tel" placeholder="0550123456" dir="ltr" maxlength="10">
+    </label>
+    <p id="profMsg" class="auth-msg" role="alert"></p>
+    <button type="submit" id="profSubmit" class="btn btn-primary auth-submit">حفظ</button>
+  </form>
+  <div id="ordersBox" hidden>
+    <div id="ordersList"></div>
+  </div>
 </dialog>
 
 <script>
@@ -439,6 +511,7 @@
   }
   function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' دج'; }
 
+  var PHONE_RE = /^0[5-7][0-9]{8}$/;
   function card(p) {
     var a = el('article', 'product');
     var ph = el('div', 'ph c1');
@@ -450,11 +523,35 @@
     } else { ph.textContent = p.title; }
     var info = el('div', 'info');
     var owner = (p.profiles && p.profiles.name) || 'حرفي';
+    var phone = p.profiles && p.profiles.phone;
     info.appendChild(el('small', null, owner + (p.city ? ' · ' + p.city : '')));
     info.appendChild(el('h3', null, p.title));
+    var item = { id: p.id, title: p.title, price: p.price_dzd, image: p.image_url };
     var row = el('div', 'price-row');
     row.appendChild(el('span', 'price', fmt(p.price_dzd)));
+    var addb = el('button', 'add', '+');
+    addb.type = 'button'; addb.setAttribute('aria-label', 'أضف إلى السلة');
+    addb.addEventListener('click', function () {
+      window.sanaaCart.add(item);
+      addb.textContent = '✓';
+      setTimeout(function () { addb.textContent = '+'; }, 1000);
+    });
+    row.appendChild(addb);
     info.appendChild(row);
+    var acts = el('div', 'actions-row');
+    var buy = el('button', 'mini primary', 'اطلب الآن');
+    buy.type = 'button';
+    buy.addEventListener('click', function () { window.sanaaCart.add(item); window.sanaaCart.open(true); });
+    acts.appendChild(buy);
+    if (phone && PHONE_RE.test(phone)) {
+      var call = el('a', 'mini', 'اتصل');
+      call.href = 'tel:' + phone;
+      var wa = el('a', 'mini wa', 'واتساب');
+      wa.href = 'https://wa.me/213' + phone.slice(1) + '?text=' + encodeURIComponent('سلام، حبيت نسأل على: ' + p.title);
+      wa.target = '_blank'; wa.rel = 'noopener';
+      acts.appendChild(call); acts.appendChild(wa);
+    }
+    info.appendChild(acts);
     a.appendChild(ph); a.appendChild(info);
     return a;
   }
@@ -463,7 +560,7 @@
     window.sanaaGetSb().then(function (sb) {
       if (!sb) return;
       return sb.from('products')
-        .select('id,title,price_dzd,city,image_url,profiles(name)')
+        .select('id,title,price_dzd,city,image_url,owner_id,profiles(name,phone)')
         .order('created_at', { ascending: false }).limit(12)
         .then(function (r) {
           if (r.error || !r.data || !r.data.length) return; // نخلي الأمثلة إذا ما فيه منتجات
@@ -499,6 +596,7 @@
         if (!r.data) throw new Error('ما لقيناش ملفك الشخصي في جدول profiles');
         u.role = 'artisan';
         try { localStorage.setItem('sanaa_user', JSON.stringify(u)); } catch (e) {}
+        window.dispatchEvent(new Event('sanaa-auth'));
         openProd();
       }).catch(function (err) { alert('ما نجحتش العملية: ' + ((err && err.message) || err)); });
       return;
@@ -524,10 +622,16 @@
     window.sanaaGetSb().then(function (c) {
       sb = c;
       if (!sb) throw new Error('Supabase غير مفعّل');
-      return sb.auth.getUser();
+      return sb.auth.getUser().then(function (r) {
+        var u = r.data && r.data.user;
+        if (!u) throw new Error('سجّل الدخول أولاً');
+        return sb.from('profiles').select('phone').eq('id', u.id).maybeSingle().then(function (pr) {
+          if (!pr.data || !pr.data.phone) throw new Error('أضف رقم هاتفك أولاً من زر "لوحتي" باش يقدر الزبائن يتصلوا بك');
+          return r;
+        });
+      });
     }).then(function (r) {
       var u = r.data && r.data.user;
-      if (!u) throw new Error('سجّل الدخول أولاً');
       uid = u.id;
       if (!file) return null;
       var ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
@@ -556,5 +660,308 @@
   loadProducts();
 })();
 </script>
+<script>
+(function () {
+  if (!window.sanaaGetSb) return;
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' دج'; }
+  var PHONE_RE = /^0[5-7][0-9]{8}$/;
+  var KEY = 'sanaa_cart';
+  var STATUS = { 'new': 'جديد', confirmed: 'مؤكَّد', delivered: 'تم التسليم', cancelled: 'ملغى' };
+
+  // ============ السلة ============
+  var cart = [];
+  try { cart = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { cart = []; }
+  if (!Array.isArray(cart)) cart = [];
+  cart = cart.filter(function (i) {
+    return i && typeof i.id === 'string' && typeof i.title === 'string' &&
+           typeof i.price === 'number' && typeof i.qty === 'number' && i.qty > 0;
+  });
+  function saveCart() {
+    try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {}
+    $('cartCount').textContent = cart.reduce(function (s, i) { return s + i.qty; }, 0);
+  }
+  function add(item) {
+    var f = cart.filter(function (i) { return i.id === item.id; })[0];
+    if (f) f.qty = Math.min(50, f.qty + 1);
+    else cart.push({ id: item.id, title: item.title, price: item.price, image: item.image || '', qty: 1 });
+    saveCart();
+  }
+
+  var cdlg = $('cartDlg');
+  var orderForm = $('orderForm');
+  function showView(v) {
+    $('cartView').hidden = v !== 'cart';
+    orderForm.hidden = v !== 'order';
+    $('orderDone').hidden = v !== 'done';
+    $('cartTitle').textContent = v === 'order' ? 'بيانات التوصيل' : v === 'done' ? 'تم إرسال الطلب' : 'سلة المشتريات';
+  }
+
+  function renderCart() {
+    var list = $('cartList');
+    list.innerHTML = '';
+    if (!cart.length) list.appendChild(el('p', 'cart-empty', 'السلة فارغة'));
+    cart.forEach(function (it) {
+      var row = el('div', 'cart-row');
+      var th = el('div', 'cart-th');
+      if (it.image && it.image.indexOf('https://') === 0) {
+        var im = document.createElement('img'); im.src = it.image; im.alt = ''; th.appendChild(im);
+      }
+      var mid = el('div', 'cart-mid');
+      mid.appendChild(el('b', null, it.title));
+      mid.appendChild(el('span', null, fmt(it.price)));
+      var q = el('div', 'cart-q');
+      function qbtn(txt, label, d) {
+        var b = el('button', 'q-btn', txt); b.type = 'button'; b.setAttribute('aria-label', label);
+        b.addEventListener('click', function () {
+          it.qty += d;
+          if (it.qty <= 0) cart = cart.filter(function (x) { return x !== it; });
+          it.qty = Math.min(50, it.qty);
+          saveCart(); renderCart();
+        });
+        return b;
+      }
+      q.appendChild(qbtn('+', 'زيد', 1));
+      q.appendChild(el('i', null, String(it.qty)));
+      q.appendChild(qbtn('−', 'نقص', -1));
+      row.appendChild(th); row.appendChild(mid); row.appendChild(q);
+      list.appendChild(row);
+    });
+    var total = cart.reduce(function (s, i) { return s + i.qty * i.price; }, 0);
+    $('cartTotal').textContent = fmt(total);
+    $('toCheckout').disabled = !cart.length;
+  }
+
+  function openCart(checkout) {
+    renderCart();
+    showView(cart.length && checkout ? 'order' : 'cart');
+    var u = window.sanaaUser();
+    if (u && !orderForm.elements.cname.value) orderForm.elements.cname.value = u.name || '';
+    $('orderMsg').textContent = '';
+    if (!cdlg.open) cdlg.showModal();
+  }
+  window.sanaaCart = { add: add, open: openCart };
+
+  $('cartBtn').addEventListener('click', function () { openCart(false); });
+  $('cartClose').addEventListener('click', function () { cdlg.close(); });
+  cdlg.addEventListener('click', function (e) { if (e.target === cdlg) cdlg.close(); });
+  $('toCheckout').addEventListener('click', function () { if (cart.length) showView('order'); });
+  $('backToCart').addEventListener('click', function () { showView('cart'); });
+  $('doneClose').addEventListener('click', function () { cdlg.close(); showView('cart'); });
+
+  orderForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = orderForm.elements, msg = $('orderMsg'), btn = $('orderSubmit');
+    var name = f.cname.value.trim(), phone = f.cphone.value.replace(/\s+/g, ''),
+        wilaya = f.wilaya.value.trim(), address = f.address.value.trim(), note = f.note.value.trim();
+    if (name.length < 2) { msg.textContent = 'اكتب اسمك'; return; }
+    if (!PHONE_RE.test(phone)) { msg.textContent = 'رقم الهاتف لازم يبدأ بـ 05 أو 06 أو 07 (10 أرقام)'; return; }
+    if (wilaya.length < 2) { msg.textContent = 'اكتب الولاية'; return; }
+    if (address.length < 3) { msg.textContent = 'اكتب العنوان'; return; }
+    if (!cart.length) { msg.textContent = 'السلة فارغة'; return; }
+    btn.disabled = true; msg.textContent = '';
+    var sb;
+    window.sanaaGetSb().then(function (c) {
+      sb = c;
+      if (!sb) throw new Error('Supabase غير مفعّل');
+      return sb.auth.getUser();
+    }).then(function (r) {
+      if (!(r.data && r.data.user)) { var le = new Error('LOGIN'); le.login = true; throw le; }
+      var rows = cart.map(function (i) {
+        return { product_id: i.id, quantity: i.qty, customer_name: name, customer_phone: phone,
+                 wilaya: wilaya, address: address, note: note || null };
+      });
+      return sb.from('orders').insert(rows).then(function (x) {
+        if (x.error) throw x.error;
+        return rows.length;
+      });
+    }).then(function (n) {
+      cart = []; saveCart();
+      $('doneN').textContent = n;
+      orderForm.reset();
+      showView('done');
+    }).catch(function (err) {
+      if (err && err.login) {
+        alert('سجّل الدخول باش تكمل الطلب');
+        cdlg.close();
+        if (!window.sanaaUser()) $('loginBtn').click();
+        return;
+      }
+      msg.textContent = 'ما نجحتش العملية: ' + ((err && err.message) || err);
+    }).finally(function () { btn.disabled = false; });
+  });
+
+  saveCart();
+
+  // ============ لوحتي (الملف + الطلبات الواردة) ============
+  var my = $('myDlg'), myBtn = $('myBtn');
+  function updateMy() {
+    var u = window.sanaaUser();
+    myBtn.hidden = !(u && (u.role === 'artisan' || u.role === 'worker'));
+  }
+  window.addEventListener('sanaa-auth', updateMy);
+  updateMy();
+
+  function setMyTab(t) {
+    my.querySelectorAll('[data-mytab]').forEach(function (b) { b.classList.toggle('on', b.dataset.mytab === t); });
+    $('profForm').hidden = t !== 'profile';
+    $('ordersBox').hidden = t !== 'orders';
+    if (t === 'profile') loadProfile(); else loadOrders();
+  }
+  myBtn.addEventListener('click', function () { setMyTab('profile'); if (!my.open) my.showModal(); });
+  $('myClose').addEventListener('click', function () { my.close(); });
+  my.addEventListener('click', function (e) { if (e.target === my) my.close(); });
+  my.querySelectorAll('[data-mytab]').forEach(function (b) {
+    b.addEventListener('click', function () { setMyTab(b.dataset.mytab); });
+  });
+
+  var pf = $('profForm').elements;
+  function loadProfile() {
+    $('profMsg').textContent = '';
+    window.sanaaGetSb().then(function (sb) {
+      if (!sb) return;
+      return sb.auth.getUser().then(function (r) {
+        var u = r.data && r.data.user;
+        if (!u) return;
+        return sb.from('profiles').select('name,craft,city,phone').eq('id', u.id).maybeSingle().then(function (p) {
+          if (!p.data) return;
+          pf.pname.value = p.data.name || ''; pf.pcraft.value = p.data.craft || '';
+          pf.pcity.value = p.data.city || ''; pf.pphone.value = p.data.phone || '';
+        });
+      });
+    }).catch(function () {});
+  }
+
+  $('profForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var msg = $('profMsg'), btn = $('profSubmit');
+    var phone = pf.pphone.value.replace(/\s+/g, '');
+    if (pf.pname.value.trim().length < 2) { msg.className = 'auth-msg'; msg.textContent = 'اكتب اسمك'; return; }
+    if (phone && !PHONE_RE.test(phone)) { msg.className = 'auth-msg'; msg.textContent = 'رقم الهاتف لازم يبدأ بـ 05 أو 06 أو 07 (10 أرقام)'; return; }
+    btn.disabled = true; msg.className = 'auth-msg'; msg.textContent = '';
+    var sb;
+    window.sanaaGetSb().then(function (c) {
+      sb = c; if (!sb) throw new Error('Supabase غير مفعّل');
+      return sb.auth.getUser();
+    }).then(function (r) {
+      var u = r.data && r.data.user;
+      if (!u) throw new Error('سجّل الدخول من جديد');
+      return sb.from('profiles').update({
+        name: pf.pname.value.trim(), craft: pf.pcraft.value.trim() || null,
+        city: pf.pcity.value.trim() || null, phone: phone || null
+      }).eq('id', u.id).select('id').maybeSingle();
+    }).then(function (r) {
+      if (r.error) throw r.error;
+      if (!r.data) throw new Error('ما لقيناش ملفك في جدول profiles (شغّل ملف الـSQL)');
+      var u = window.sanaaUser();
+      if (u) { u.name = pf.pname.value.trim(); try { localStorage.setItem('sanaa_user', JSON.stringify(u)); } catch (e) {} }
+      window.dispatchEvent(new Event('sanaa-auth'));
+      msg.className = 'auth-msg ok'; msg.textContent = 'تم الحفظ ✓';
+    }).catch(function (err) {
+      msg.textContent = 'ما نجحتش العملية: ' + ((err && err.message) || err);
+    }).finally(function () { btn.disabled = false; });
+  });
+
+  function orderCard(o, sb) {
+    var c = el('div', 'order-card');
+    c.appendChild(el('b', null, o.product_title + ' × ' + o.quantity + ' — ' + fmt(o.unit_price * o.quantity)));
+    c.appendChild(el('span', null, o.customer_name + ' · ' + o.wilaya));
+    c.appendChild(el('span', null, o.address));
+    if (o.note) c.appendChild(el('span', 'muted', 'ملاحظة: ' + o.note));
+    var acts = el('div', 'actions-row');
+    if (PHONE_RE.test(o.customer_phone)) {
+      var call = el('a', 'mini', 'اتصل بالزبون'); call.href = 'tel:' + o.customer_phone;
+      var wa = el('a', 'mini wa', 'واتساب');
+      wa.href = 'https://wa.me/213' + o.customer_phone.slice(1) + '?text=' + encodeURIComponent('سلام، بخصوص طلبك: ' + o.product_title);
+      wa.target = '_blank'; wa.rel = 'noopener';
+      acts.appendChild(call); acts.appendChild(wa);
+    }
+    c.appendChild(acts);
+    var sel = el('select', 'status-sel');
+    sel.setAttribute('aria-label', 'حالة الطلب');
+    Object.keys(STATUS).forEach(function (k) {
+      var op = el('option', null, STATUS[k]); op.value = k; if (k === o.status) op.selected = true; sel.appendChild(op);
+    });
+    sel.addEventListener('change', function () {
+      sb.from('orders').update({ status: sel.value }).eq('id', o.id).then(function (r) {
+        if (r.error) alert('ما نجحتش العملية: ' + r.error.message);
+      });
+    });
+    c.appendChild(sel);
+    return c;
+  }
+
+  function loadOrders() {
+    var box = $('ordersList');
+    box.innerHTML = '';
+    box.appendChild(el('p', 'cart-empty', 'جاري التحميل...'));
+    var sb;
+    window.sanaaGetSb().then(function (c) {
+      sb = c; if (!sb) throw new Error('Supabase غير مفعّل');
+      return sb.auth.getUser();
+    }).then(function (r) {
+      var u = r.data && r.data.user;
+      if (!u) throw new Error('سجّل الدخول من جديد');
+      return sb.from('orders')
+        .select('id,product_title,unit_price,quantity,customer_name,customer_phone,wilaya,address,note,status')
+        .eq('seller_id', u.id).order('created_at', { ascending: false }).limit(50);
+    }).then(function (r) {
+      if (r.error) throw r.error;
+      box.innerHTML = '';
+      if (!r.data.length) { box.appendChild(el('p', 'cart-empty', 'ما فيه طلبات بعد')); return; }
+      r.data.forEach(function (o) { box.appendChild(orderCard(o, sb)); });
+    }).catch(function (err) {
+      box.innerHTML = '';
+      box.appendChild(el('p', 'auth-msg', 'ما قدرناش نجيبو الطلبات: ' + ((err && err.message) || err)));
+    });
+  }
+
+  // ============ العمال من قاعدة البيانات ============
+  var AV = ['c1', 'c3', 'c6', 'c4', 'c2', 'c5'];
+  function workerCard(w, i) {
+    var a = el('article', 'worker');
+    var who = el('div', 'who');
+    who.appendChild(el('span', 'avatar ' + AV[i % AV.length], (w.name || 'ع').charAt(0)));
+    var d = el('div');
+    d.appendChild(el('h3', null, w.name || 'عامل'));
+    d.appendChild(el('span', null, (w.craft || 'عامل') + (w.city ? ' · ' + w.city : '')));
+    who.appendChild(d);
+    a.appendChild(who);
+    var foot = el('div', 'actions-row');
+    var call = el('a', 'mini primary', 'اتصل'); call.href = 'tel:' + w.phone;
+    var wa = el('a', 'mini wa', 'واتساب');
+    wa.href = 'https://wa.me/213' + w.phone.slice(1) + '?text=' + encodeURIComponent('سلام، شفت صفحتك في صنعة وحبيت نسأل على خدماتك');
+    wa.target = '_blank'; wa.rel = 'noopener';
+    foot.appendChild(call); foot.appendChild(wa);
+    a.appendChild(foot);
+    return a;
+  }
+  var wg = $('workersGrid');
+  if (wg) {
+    window.sanaaGetSb().then(function (sb) {
+      if (!sb) return;
+      return sb.from('profiles').select('id,name,craft,city,phone').eq('role', 'worker')
+        .not('phone', 'is', null).limit(12).then(function (r) {
+          if (r.error || !r.data || !r.data.length) return;
+          wg.innerHTML = '';
+          r.data.forEach(function (w, i) { if (PHONE_RE.test(w.phone)) wg.appendChild(workerCard(w, i)); });
+        });
+    }).catch(function () {});
+  }
+
+  // أزرار الأمثلة الثابتة ما تخدمش (مجرد عرض)
+  function demoAlert() { alert('هذا مثال تجريبي. أول ما يضيف الحرفيون منتجاتهم الحقيقية يتفعل الطلب والاتصال.'); }
+  document.querySelectorAll('#productsGrid .add, #workersGrid .btn').forEach(function (b) {
+    b.addEventListener('click', demoAlert);
+  });
+})();
+</script>
 </body>
+
 </html>

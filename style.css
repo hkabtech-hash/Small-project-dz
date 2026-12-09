@@ -136,3 +136,34 @@ footer nav a{color:var(--muted)}
 .f textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
 .f input[type=file]{padding:10px 14px;min-height:48px}
 .auth{max-height:calc(100vh - 32px);overflow:auto}
+
+/* السلة والطلبات والأزرار الصغيرة */
+.auth [hidden]{display:none !important}
+a.btn{display:inline-flex;align-items:center;justify-content:center}
+.cart-btn{display:inline-flex;align-items:center;gap:8px}
+.cart-btn span{background:var(--accent);color:#fff;min-width:22px;height:22px;border-radius:11px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.auth-note{font-size:14px;color:var(--muted);line-height:1.7;margin:0 0 12px}
+.auth-msg.ok{color:#1F5B54}
+.cart-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.cart-th{width:56px;height:56px;flex:none;border-radius:14px;background:var(--sand);overflow:hidden}
+.cart-th img{width:100%;height:100%;object-fit:cover;display:block}
+.cart-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cart-mid b{font-size:15px}
+.cart-mid span{font-size:14px;color:var(--accent);font-weight:700}
+.cart-q{display:flex;align-items:center}
+.q-btn{width:44px;height:44px;border:0;border-radius:50%;background:var(--sand);font-size:22px;line-height:1;cursor:pointer;color:var(--ink)}
+.cart-q i{min-width:24px;text-align:center;font-style:normal;font-weight:700}
+.cart-total{display:flex;justify-content:space-between;font-size:18px;padding:16px 0 8px}
+.cart-empty{text-align:center;color:var(--muted);padding:24px 0;margin:0}
+.actions-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mini{flex:1 1 0;min-height:44px;padding:0 10px;border-radius:999px;border:1.5px solid #D9C9B2;background:transparent;color:var(--ink);font-family:inherit;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-align:center}
+.mini.primary{flex:1 1 100%;background:var(--accent);color:#fff;border:0}
+.mini.wa{background:#1F7A4D;color:#fff;border:0}
+a.mini:hover{color:var(--ink)}
+a.mini.primary:hover,a.mini.wa:hover,.mini.primary:hover{color:#fff}
+.worker .actions-row{margin-top:0}
+.order-card{border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px;margin-bottom:12px;font-size:15px}
+.order-card .muted{color:var(--muted)}
+.status-sel{min-height:44px;border:1.5px solid #D9C9B2;border-radius:12px;padding:0 10px;font-family:inherit;font-size:15px;background:#fff;color:var(--ink);margin-top:6px}
+
+#cartView .auth-submit{width:100%}
