@@ -19,8 +19,8 @@
     <a href="#join">كيف تنضم</a>
   </nav>
   <div class="row actions">
-    <button class="btn btn-ghost">تسجيل الدخول</button>
-    <button class="btn btn-primary">افتح متجرك</button>
+    <button id="loginBtn" class="btn btn-ghost" data-auth="login">تسجيل الدخول</button>
+    <button class="btn btn-primary" data-auth="register" data-role="artisan">افتح متجرك</button>
   </div>
 </header>
 
@@ -166,7 +166,7 @@
         <h2>أنت حرفي أو عامل؟ اعرض شغلك للناس</h2>
         <p>أنشئ صفحتك مجانًا، ضع صور أعمالك وأسعارك، ودع الزبائن القريبين منك يجدونك.</p>
       </div>
-      <button class="btn">افتح متجرك الآن</button>
+      <button class="btn" data-auth="register" data-role="artisan">افتح متجرك الآن</button>
     </div>
     <div class="steps">
       <div class="step"><i>١</i><h3>أنشئ حسابك</h3><p>سجّل باسمك أو اسم ورشتك، واختر حرفتك وولايتك.</p></div>
@@ -181,6 +181,38 @@
   <nav><a href="#">من نحن</a><a href="#">الشروط والخصوصية</a><a href="#">تواصل معنا</a></nav>
   <span>© صنعة</span>
 </footer>
+
+
+<dialog id="authDlg" class="auth" aria-labelledby="authTitle">
+  <div class="auth-top">
+    <h2 id="authTitle">تسجيل الدخول</h2>
+    <button type="button" id="authClose" class="auth-x" aria-label="إغلاق">&times;</button>
+  </div>
+  <div class="auth-tabs" role="tablist">
+    <button type="button" role="tab" data-tab="login" class="on">دخول</button>
+    <button type="button" role="tab" data-tab="register">حساب جديد</button>
+  </div>
+  <form id="authForm" novalidate>
+    <label class="f f-reg">الاسم
+      <input name="name" type="text" autocomplete="name" placeholder="اسمك أو اسم ورشتك">
+    </label>
+    <label class="f">البريد الإلكتروني
+      <input name="email" type="email" autocomplete="email" placeholder="name@example.com" dir="ltr" required>
+    </label>
+    <label class="f">كلمة السر
+      <input name="password" type="password" autocomplete="current-password" placeholder="6 أحرف على الأقل" dir="ltr" required>
+    </label>
+    <label class="f f-reg">نوع الحساب
+      <select name="role">
+        <option value="customer">زبون</option>
+        <option value="artisan">حرفي</option>
+        <option value="worker">عامل / خدمات</option>
+      </select>
+    </label>
+    <p id="authMsg" class="auth-msg" role="alert"></p>
+    <button type="submit" id="authSubmit" class="btn btn-primary auth-submit">دخول</button>
+  </form>
+</dialog>
 
 <script>
 (function () {
@@ -224,6 +256,110 @@
       if (p.state === 'granted') detect(true);
     }).catch(function () {});
   }
+})();
+</script>
+<script>
+(function () {
+  // ===== إعدادات (اختياري): املأهم لتفعيل تسجيل حقيقي عبر Supabase =====
+  var SUPABASE_URL = '';   // مثال: https://xxxx.supabase.co
+  var SUPABASE_KEY = '';   // anon public key
+  // إذا تركتهم فارغين يخدم الموقع في وضع تجريبي (بدون سيرفر)
+  // ===============================================================
+
+  var dlg = document.getElementById('authDlg');
+  var form = document.getElementById('authForm');
+  var msg = document.getElementById('authMsg');
+  var title = document.getElementById('authTitle');
+  var submit = document.getElementById('authSubmit');
+  var loginBtn = document.getElementById('loginBtn');
+  var mode = 'login', sb = null;
+
+  function load() { try { return JSON.parse(localStorage.getItem('sanaa_user')); } catch (e) { return null; } }
+  function save(u) { try { localStorage.setItem('sanaa_user', JSON.stringify(u)); } catch (e) {} }
+  function clear() { try { localStorage.removeItem('sanaa_user'); } catch (e) {} }
+
+  function refreshHeader() {
+    var u = load();
+    loginBtn.textContent = u ? 'خروج (' + (u.name || u.email) + ')' : 'تسجيل الدخول';
+  }
+
+  function setMode(m, role) {
+    mode = m;
+    var reg = m === 'register';
+    title.textContent = reg ? 'إنشاء حساب' : 'تسجيل الدخول';
+    submit.textContent = reg ? 'إنشاء الحساب' : 'دخول';
+    form.password.autocomplete = reg ? 'new-password' : 'current-password';
+    form.querySelectorAll('.f-reg').forEach(function (el) { el.style.display = reg ? '' : 'none'; });
+    dlg.querySelectorAll('[data-tab]').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === m); });
+    if (role) form.role.value = role;
+    msg.textContent = '';
+  }
+
+  function open(m, role) { setMode(m, role); if (!dlg.open) dlg.showModal(); }
+
+  // فتح النافذة من أي زر فيه data-auth
+  document.querySelectorAll('[data-auth]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b === loginBtn && load()) { logout(); return; }
+      open(b.dataset.auth, b.dataset.role);
+    });
+  });
+  dlg.querySelectorAll('[data-tab]').forEach(function (b) {
+    b.addEventListener('click', function () { setMode(b.dataset.tab); });
+  });
+  document.getElementById('authClose').addEventListener('click', function () { dlg.close(); });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); }); // الضغط خارج النافذة
+
+  function logout() {
+    var p = sb ? sb.auth.signOut() : Promise.resolve();
+    p.then(function () { clear(); refreshHeader(); });
+  }
+
+  function getSupabase() {
+    if (!SUPABASE_URL || !SUPABASE_KEY) return Promise.resolve(null);
+    if (sb) return Promise.resolve(sb);
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+      s.onload = function () { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); res(sb); };
+      s.onerror = rej;
+      document.head.appendChild(s);
+    });
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = form.name.value.trim(), email = form.email.value.trim(),
+        pass = form.password.value, role = form.role.value;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = 'البريد الإلكتروني غير صحيح'; return; }
+    if (pass.length < 6) { msg.textContent = 'كلمة السر لازم تكون 6 أحرف على الأقل'; return; }
+    if (mode === 'register' && !name) { msg.textContent = 'اكتب اسمك'; return; }
+
+    submit.disabled = true; msg.textContent = '';
+    getSupabase().then(function (client) {
+      if (!client) {
+        // وضع تجريبي: ما نحفظوش كلمة السر نهائيًا
+        save({ name: name || email.split('@')[0], email: email, role: role });
+        return;
+      }
+      var call = mode === 'register'
+        ? client.auth.signUp({ email: email, password: pass, options: { data: { name: name, role: role } } })
+        : client.auth.signInWithPassword({ email: email, password: pass });
+      return call.then(function (r) {
+        if (r.error) throw r.error;
+        var u = r.data.user || {};
+        var meta = u.user_metadata || {};
+        save({ name: meta.name || email.split('@')[0], email: email, role: meta.role || role });
+      });
+    }).then(function () {
+      refreshHeader(); form.reset(); dlg.close();
+    }).catch(function (err) {
+      msg.textContent = (err && err.message) ? 'ما نجحتش العملية: ' + err.message : 'صرات مشكلة، عاود المحاولة';
+    }).finally(function () { submit.disabled = false; });
+  });
+
+  setMode('login');
+  refreshHeader();
 })();
 </script>
 </body>

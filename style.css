@@ -113,3 +113,20 @@ header .actions{margin-inline-start:auto}
 /* الفوتر */
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;padding:32px var(--pad);border-top:1px solid var(--line);color:var(--muted)}
 footer nav a{color:var(--muted)}
+
+/* نافذة الدخول */
+.auth{border:0;border-radius:28px;padding:24px;width:min(420px,calc(100vw - 32px));background:var(--card);color:var(--ink);font-family:inherit;box-shadow:0 20px 60px rgba(43,33,24,.25)}
+.auth::backdrop{background:rgba(43,33,24,.5)}
+.auth-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.auth-top h2{font-size:24px;font-weight:800}
+.auth-x{width:44px;height:44px;border:0;border-radius:50%;background:var(--sand);font-size:24px;line-height:1;cursor:pointer;color:var(--ink)}
+.auth-tabs{display:flex;gap:6px;background:var(--sand);padding:5px;border-radius:999px;margin-bottom:18px}
+.auth-tabs button{flex:1;min-height:42px;border:0;border-radius:999px;background:transparent;font-family:inherit;font-size:15px;font-weight:700;color:var(--muted);cursor:pointer}
+.auth-tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.auth form{display:flex;flex-direction:column;gap:14px}
+.f{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700}
+.f input,.f select{min-height:48px;padding:0 14px;border:1.5px solid #D9C9B2;border-radius:14px;font-family:inherit;font-size:16px;background:#fff;color:var(--ink)}
+.f input:focus,.f select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.auth-msg{min-height:20px;font-size:14px;font-weight:700;color:#A12D1B}
+.auth-submit{min-height:50px;font-size:16px}
+.auth-submit:disabled{opacity:.6;cursor:wait}
