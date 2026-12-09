@@ -171,3 +171,14 @@ a.mini.primary:hover,a.mini.wa:hover,.mini.primary:hover{color:#fff}
 .product.mine{border-color:var(--accent)}
 .mine-tag{align-self:flex-start;background:var(--sand);color:#7A3A22;font-size:13px;font-weight:700;padding:4px 12px;border-radius:999px}
 .mini.danger{color:#A12D1B;border-color:#E3B8AE}
+
+/* شريط الحرفيين: سطر أفقي يتحرك بالسحب */
+.stories{padding:16px 0 4px}
+.stories .head{padding:0 var(--pad);margin-bottom:12px}
+.stories .head h2{font-size:20px}
+.stories .artisans{flex-wrap:nowrap;gap:18px;overflow-x:auto;padding:4px var(--pad) 12px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#D9C9B2 transparent}
+.stories .artisan{flex:none;width:84px;scroll-snap-align:start;gap:4px}
+.stories .artisan .ph{width:72px;height:72px;font-size:26px;font-weight:800}
+.stories .artisan b{font-size:13px;line-height:1.3;max-width:84px}
+.stories .artisan small{font-size:12px;max-width:84px}
+.hero{padding-top:28px}

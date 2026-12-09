@@ -6,7 +6,7 @@
 <title>صنعة — سوق الحرفيين والعمال</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 
@@ -27,6 +27,18 @@
     <button class="btn btn-primary" data-auth="register" data-role="artisan">افتح متجرك</button>
   </div>
 </header>
+
+<section id="artisans" class="stories" aria-label="حرفيون تستحق المتابعة">
+  <div class="head"><h2>حرفيون تستحق المتابعة</h2><a href="#">كل الحرفيين</a></div>
+  <div class="artisans" id="artisansRow">
+    <a class="artisan" href="#"><div class="ph c1">أ</div><b>أتيليه منى</b><small>خزف</small></a>
+    <a class="artisan" href="#"><div class="ph c5">ع</div><b>عسل الجبل</b><small>منتجات طبيعية</small></a>
+    <a class="artisan" href="#"><div class="ph c3">م</div><b>مطبخ لمياء</b><small>حلويات</small></a>
+    <a class="artisan" href="#"><div class="ph c4">و</div><b>ورشة الأصيل</b><small>نجارة</small></a>
+    <a class="artisan" href="#"><div class="ph c2">خ</div><b>خيوط ذهبية</b><small>تطريز</small></a>
+    <a class="artisan" href="#"><div class="ph c6">ج</div><b>جلود القصبة</b><small>جلد</small></a>
+  </div>
+</section>
 
 <section class="hero">
   <div class="hero-text">
@@ -75,17 +87,6 @@
   </div>
 </section>
 
-<section id="artisans">
-  <div class="head"><h2>حرفيون تستحق المتابعة</h2><a href="#">كل الحرفيين</a></div>
-  <div class="artisans">
-    <a class="artisan" href="#"><div class="ph c1">صورة</div><b>أتيليه منى</b><small>خزف</small></a>
-    <a class="artisan" href="#"><div class="ph c5">صورة</div><b>عسل الجبل</b><small>منتجات طبيعية</small></a>
-    <a class="artisan" href="#"><div class="ph c3">صورة</div><b>مطبخ لمياء</b><small>حلويات</small></a>
-    <a class="artisan" href="#"><div class="ph c4">صورة</div><b>ورشة الأصيل</b><small>نجارة</small></a>
-    <a class="artisan" href="#"><div class="ph c2">صورة</div><b>خيوط ذهبية</b><small>تطريز</small></a>
-    <a class="artisan" href="#"><div class="ph c6">صورة</div><b>جلود القصبة</b><small>جلد</small></a>
-  </div>
-</section>
 
 <section>
   <div class="spot">
@@ -185,7 +186,7 @@
 <footer>
   <a class="logo" href="#" style="font-size:20px"><span style="width:36px;height:36px;font-size:20px;border-radius:12px">ص</span>صنعة</a>
   <nav><a href="#">من نحن</a><a href="#">الشروط والخصوصية</a><a href="#">تواصل معنا</a></nav>
-  <span>© صنعة · v7</span>
+  <span>© صنعة · v8</span>
 </footer>
 
 
@@ -1048,6 +1049,30 @@
   document.querySelectorAll('#productsGrid .add, #workersGrid .btn').forEach(function (b) {
     b.addEventListener('click', demoAlert);
   });
+})();
+</script>
+<script>
+(function () {
+  var row = document.getElementById('artisansRow');
+  if (!row || !window.sanaaGetSb) return;
+  var COLORS = ['c1', 'c5', 'c3', 'c4', 'c2', 'c6'];
+  window.sanaaGetSb().then(function (sb) {
+    if (!sb) return;
+    return sb.from('profiles').select('id,name,craft').eq('role', 'artisan').limit(20).then(function (r) {
+      if (r.error || !r.data) return;
+      var list = r.data.filter(function (p) { return p.name && p.name.trim().length > 1; });
+      if (!list.length) return;
+      row.innerHTML = '';
+      list.forEach(function (p, i) {
+        var a = document.createElement('a'); a.className = 'artisan'; a.href = '#products';
+        var ph = document.createElement('div'); ph.className = 'ph ' + COLORS[i % COLORS.length]; ph.textContent = p.name.trim().charAt(0);
+        var b = document.createElement('b'); b.textContent = p.name;
+        var s = document.createElement('small'); s.textContent = p.craft || 'حرفي';
+        a.appendChild(ph); a.appendChild(b); a.appendChild(s);
+        row.appendChild(a);
+      });
+    });
+  }).catch(function () {});
 })();
 </script>
 </body>
