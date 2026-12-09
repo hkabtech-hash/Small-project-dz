@@ -106,7 +106,7 @@
   <div class="head">
     <h2>قريب منك</h2>
     <div class="tabs">
-      <button id="addProductBtn" class="btn btn-teal" hidden>+ أضف منتجك</button>
+      <button id="addProductBtn" class="btn btn-teal">+ أضف منتجك</button>
       <button class="btn btn-dark">الكل</button>
       <button class="btn btn-ghost">منتجات</button>
       <button class="btn btn-ghost">حرفيون</button>
@@ -473,18 +473,37 @@
     }).catch(function () {});
   }
 
-  function updateAdd() {
-    var u = window.sanaaUser();
-    addBtn.hidden = !(u && (u.role === 'artisan' || u.role === 'worker'));
-  }
-  window.addEventListener('sanaa-auth', updateAdd);
-  updateAdd();
-
-  addBtn.addEventListener('click', function () {
+  function openProd() {
     var c = document.getElementById('city');
     if (c && c.value && c.value.indexOf('جاري') !== 0 && !E.city.value) E.city.value = c.value;
     msg.textContent = '';
     dlg.showModal();
+  }
+
+  addBtn.addEventListener('click', function () {
+    var u = window.sanaaUser();
+    // غير مسجّل: نفتح نافذة الدخول
+    if (!u) { document.getElementById('loginBtn').click(); return; }
+    // مسجّل كزبون: نعرض عليه التحويل لحساب حرفي
+    if (u.role !== 'artisan' && u.role !== 'worker') {
+      if (!confirm('حسابك حاليًا "زبون". تحب تحوله لحساب حرفي باش تنشر منتجاتك؟')) return;
+      window.sanaaGetSb().then(function (sb) {
+        if (!sb) throw new Error('Supabase غير مفعّل');
+        return sb.auth.getUser().then(function (r) {
+          var id = r.data && r.data.user && r.data.user.id;
+          if (!id) throw new Error('سجّل الدخول من جديد');
+          return sb.from('profiles').update({ role: 'artisan' }).eq('id', id).select('role').maybeSingle();
+        });
+      }).then(function (r) {
+        if (r.error) throw r.error;
+        if (!r.data) throw new Error('ما لقيناش ملفك الشخصي في جدول profiles');
+        u.role = 'artisan';
+        try { localStorage.setItem('sanaa_user', JSON.stringify(u)); } catch (e) {}
+        openProd();
+      }).catch(function (err) { alert('ما نجحتش العملية: ' + ((err && err.message) || err)); });
+      return;
+    }
+    openProd();
   });
   document.getElementById('prodClose').addEventListener('click', function () { dlg.close(); });
   dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
